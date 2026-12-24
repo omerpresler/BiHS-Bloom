@@ -333,6 +333,7 @@ public:
     void SetUseFrontToFrontBound(bool enabled) { useFrontToFrontBound = enabled; }
     void EnableIncreasingK() { increasingKEnabled = true; }
     void EnableOccupancyRecovery() { occupancyRecoveryEnabled = true; }
+    void EnableConvergenceFallback() { convergenceFallback = true; }
 
     size_t GetMemoryBudgetBytes() const { return memoryBudgetBytes; }
     size_t GetBloomFilterBytes() const { return bloomFilterBytes; }
@@ -1215,27 +1216,33 @@ public:
         return {};
     }
 
-    std::vector<action> SolveAtDepth(state start, state &goal, int forwardDepth, int backwardDepth) {
+    std::vector<action> SolveAtDepth(state start, state &goal, int forwardDepth, int backwardDepth,
+                                    size_t typeIndex = 0, size_t typeCount = 1) {
         std::unique_ptr<BiHSBloomFilter<state>> bf;
         std::vector<action> path;
         int upperBound = forwardDepth + backwardDepth; // We know f value from node to goal cant be bigger then Df + Db
         FrontierEstimate forward, backward;
         RecoverySide side = RecoverySide::Forward;
 
-        this->firstForwardNodeExpanded = 0;
-        this->firstBackwardNodeExpanded = 0;
+        if (typeCount == 1) {
+            firstForwardNodeExpanded = 0;
+            firstBackwardNodeExpanded = 0;
+        }
 
         for (int i = 0; bloomFilterBytes != 0; i++) {
+            if (typeCount > 1) ++scanStats.typeSplitScans;
             if (i % 2 == 0){
                 scanStats.forwardBloomScans++;
-                bf.reset(GetBloomOfStatesInBloomAtDepth(start, goal, forwardDepth, upperBound, bf.get()));
+                bf.reset(GetBloomOfStatesInBloomAtDepth(start, goal, forwardDepth, upperBound,
+                                                        bf.get(), typeIndex, typeCount));
                 forward = EstimateFrontier(*bf);
                 if(this->firstForwardNodeExpanded == 0)
                     this->firstForwardNodeExpanded = this->nodeExpanded;
             }
             else {
                 scanStats.backwardBloomScans++;
-                bf.reset(GetBloomOfStatesInBloomAtDepth(goal, start, backwardDepth, upperBound, bf.get()));
+                bf.reset(GetBloomOfStatesInBloomAtDepth(goal, start, backwardDepth, upperBound,
+                                                        bf.get(), typeIndex, typeCount));
                 backward = EstimateFrontier(*bf);
                 if(this->firstBackwardNodeExpanded == 0)
                     this->firstBackwardNodeExpanded = this->nodeExpanded;
@@ -1254,9 +1261,9 @@ public:
                 0,
                 0,
                 0,
-                false,
-                0,
-                1,
+                typeCount > 1,
+                typeIndex,
+                typeCount,
                 scanStats.boundCycles,
                 forwardDepth,
                 backwardDepth,
@@ -1278,22 +1285,36 @@ public:
             side = SelectRecoverySide(forward, backward);
             if (side != RecoverySide::None) break;
 
-            if (i == 1) {
-                size_t typeCount = ChooseTypeCount(forward.insertions, backward.insertions);
+            // Match the archived Pancake and Rubik fallback after 20 unresolved scans.
+            if (convergenceFallback && i >= 20) {
                 if (typeCount > 1) {
+                    side = forward.insertions <= backward.insertions
+                         ? RecoverySide::Forward : RecoverySide::Backward;
+                    break;
+                }
+                bf.reset();
+                for (size_t part = 0; part < 8; ++part) {
+                    path = SolveAtDepth(start, goal, forwardDepth, backwardDepth, part, 8);
+                    if (!path.empty()) return path;
+                }
+                return {};
+            }
+            if (i == 1 && typeCount == 1) {
+                const size_t partitions = ChooseTypeCount(forward.insertions, backward.insertions);
+                if (partitions > 1) {
                     std::cout << "[TYPE] Splitting depth " << (forwardDepth + backwardDepth)
-                              << " into " << typeCount << " hash types"
+                              << " into " << partitions << " hash types"
                               << " (Ff=" << forward.insertions
                               << ", Fb=" << backward.insertions
                               << ", min_items=" << this->min_items << ")\n" << std::flush;
                     return SolveAtDepthByTypesFromSeed(start, goal, forwardDepth, backwardDepth,
-                                                       std::move(bf), typeCount);
+                                                       std::move(bf), partitions);
                 }
             }
         }
 
         PathExtractionResult extraction = MatchFrontiers(start, goal, forwardDepth, backwardDepth,
-                                                         bf.get(), side);
+                                                         bf.get(), side, typeIndex, typeCount);
         path = extraction.path;
         if (!iterStats.empty()) {
             iterStats.back().materializedForwardStates = extraction.forwardStates;
@@ -1439,6 +1460,7 @@ private:
     bool useFrontToFrontBound = false;
     bool increasingKEnabled = false;
     bool occupancyRecoveryEnabled = false;
+    bool convergenceFallback = false;
     int type_split_target_load = 25;
     int max_type_splits = 8;
 
