@@ -1,0 +1,76 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Arithmetic mean search times over solved and
+timed-out instances, with timeouts assigned the configured
+time limit. Budget skips and execution failures are excluded.
+Bold marks the lower mean.}
+\label{tab:overall-runtime}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.94}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+ & & & \multicolumn{2}{c}{$-\mathrm{F2F}$} & \multicolumn{2}{c}{$+\mathrm{F2F}$}\\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Domain & Heuristic & Budget (\%) & Bloom & Trans & Bloom & Trans\\
+\midrule
+STP & MD & 50 & \textbf{88.5\,s} & 1530\,s & 88.2\,s & \textbf{42.6\,s}\\
+ &  & 10 & \textbf{91.5\,s} & 1510\,s & 82.8\,s & \textbf{37.7\,s}\\
+ &  & 1 & \textbf{187\,s} & 1490\,s & 104\,s & \textbf{38.4\,s}\\
+\midrule
+Pan-12 & Gap & 50 & \textbf{1.06\,ms} & 1.54\,ms & 1.05\,ms & \textbf{0.309\,ms}\\
+ &  & 10 & 2.36\,ms & \textbf{1.46\,ms} & 2.39\,ms & \textbf{0.217\,ms}\\
+ &  & 1 & 9.04\,ms & \textbf{5.53\,ms} & 3.85\,ms & \textbf{0.264\,ms}\\
+\addlinespace[2pt]
+ & Gap-1 & 50 & \textbf{23.2\,ms} & 64.4\,ms & 23.2\,ms & \textbf{4.79\,ms}\\
+ &  & 10 & \textbf{30.5\,ms} & 63.7\,ms & 29.6\,ms & \textbf{3.81\,ms}\\
+ &  & 1 & 205\,ms & \textbf{121\,ms} & 38.7\,ms & \textbf{5.18\,ms}\\
+\addlinespace[2pt]
+ & Gap-2 & 50 & \textbf{161\,ms} & 3.92\,s & 150\,ms & \textbf{92.9\,ms}\\
+ &  & 10 & \textbf{218\,ms} & 3.98\,s & 220\,ms & \textbf{98.9\,ms}\\
+ &  & 1 & \textbf{1.14\,s} & 4.18\,s & 320\,ms & \textbf{108\,ms}\\
+\addlinespace[2pt]
+ & Gap-3 & 50 & \textbf{394\,ms} & 62.5\,s & \textbf{521\,ms} & 1.67\,s\\
+ &  & 10 & \textbf{530\,ms} & 55.6\,s & \textbf{585\,ms} & 1.66\,s\\
+ &  & 1 & \textbf{3.29\,s} & 47.5\,s & 2.39\,s & \textbf{1.78\,s}\\
+\midrule
+Pan-14 & Gap & 50 & \textbf{4.03\,ms} & 8.24\,ms & 3.98\,ms & \textbf{0.974\,ms}\\
+ &  & 10 & \textbf{4.87\,ms} & 7.29\,ms & 4.83\,ms & \textbf{0.548\,ms}\\
+ &  & 1 & 13.9\,ms & \textbf{5.40\,ms} & 6.75\,ms & \textbf{0.381\,ms}\\
+\addlinespace[2pt]
+ & Gap-1 & 50 & \textbf{165\,ms} & 690\,ms & 172\,ms & \textbf{24.6\,ms}\\
+ &  & 10 & \textbf{184\,ms} & 559\,ms & 172\,ms & \textbf{15.4\,ms}\\
+ &  & 1 & 944\,ms & \textbf{795\,ms} & 176\,ms & \textbf{13.6\,ms}\\
+\addlinespace[2pt]
+ & Gap-2 & 50 & \textbf{2.39\,s} & 235\,s & 2.28\,s & \textbf{972\,ms}\\
+ &  & 10 & \textbf{3.09\,s} & 263\,s & 2.94\,s & \textbf{836\,ms}\\
+ &  & 1 & \textbf{12.6\,s} & 118\,s & 3.14\,s & \textbf{729\,ms}\\
+\midrule
+Pan-16 & Gap & 50 & \textbf{9.06\,ms} & 32.7\,ms & 8.85\,ms & \textbf{1.75\,ms}\\
+ &  & 10 & \textbf{11.2\,ms} & 25.7\,ms & 11.3\,ms & \textbf{0.951\,ms}\\
+\addlinespace[2pt]
+ & Gap-2 & 50 & \textbf{40.5\,s} & 9020\,s & 39.0\,s & \textbf{9.14\,s}\\
+ &  & 10 & \textbf{484\,s} & 6920\,s & 483\,s & \textbf{8.62\,s}\\
+ &  & 1 & \textbf{247\,s} & 5910\,s & 58.1\,s & \textbf{6.96\,s}\\
+\midrule
+Pan-20 & Gap & 50 & \textbf{67.6\,ms} & 638\,ms & 66.7\,ms & \textbf{10.1\,ms}\\
+ &  & 10 & \textbf{81.3\,ms} & 500\,ms & 81.3\,ms & \textbf{4.65\,ms}\\
+\midrule
+Rubik & PDB 8c/6e/6e & 50 & \textbf{18500\,s} & 173000\,s & \textbf{22600\,s} & 159000\,s\\
+ &  & 10 & \textbf{21600\,s} & 173000\,s & \textbf{20000\,s} & 164000\,s\\
+ &  & 1 & 173000\,s & 173000\,s & 58600\,s & \textbf{55500\,s}\\
+\midrule
+Rubik (12-move) & PDB 8c/6e/6e & 50 & \textbf{6.62\,s} & 17900\,s & \textbf{5.41\,s} & 6.97\,s\\
+ &  & 10 & \textbf{6.71\,s} & 15100\,s & \textbf{5.73\,s} & 12.8\,s\\
+ &  & 1 & \textbf{8.07\,s} & 14600\,s & \textbf{7.00\,s} & 11.4\,s\\
+\midrule
+Rubik (14-move) & PDB 8c/6e/6e & 50 & \textbf{531\,s} & 43200\,s & \textbf{468\,s} & 726\,s\\
+ &  & 10 & \textbf{530\,s} & 43200\,s & \textbf{451\,s} & 887\,s\\
+ &  & 1 & \textbf{1060\,s} & 43200\,s & 954\,s & \textbf{909\,s}\\
+\midrule
+Rubik (16-move) & PDB 8c/6e/6e & 50 & \textbf{20800\,s} & 43200\,s & \textbf{18400\,s} & 43200\,s\\
+ &  & 10 & \textbf{24500\,s} & 43200\,s & \textbf{20900\,s} & 43200\,s\\
+ &  & 1 & 43200\,s & 43200\,s & \textbf{33900\,s} & 42700\,s\\
+\bottomrule
+\end{tabular}
+\end{table*}
