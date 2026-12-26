@@ -14,27 +14,63 @@ This file records the current research decisions and where to find the results. 
 
 The campaign already runs automatically in domain order. Check current status before answering status questions. Use the repo's `.agents/run-bihs-slurm` and `.agents/review-bihs-logs` instructions. The user authorized the `main` partition for this campaign, one run per configuration, no percentage throttles. Show exact job commands before submission. Never run expensive searches on the login node. Only cancel on explicit request.
 
-Read-only status commands from the cluster's repository root
+For a status request, run this read-only check from the Mac terminal. It finds the current campaign by job name and reads the live cluster files. Use the dated snapshot below only for context.
 
 ```bash
-squeue -u omerpr -h -r -o "%F %j %T %r" | sort | uniq -c
-cd results/unified-domains
-ls -d *.job */audit.json */reference-audit.json
-cat */audit.json
+ssh bgu-slurm 'bash -s' <<'REMOTE'
+cd /home/omerpr/BiHS-Bloom/results/unified-domains || exit 1
+date -Is
+squeue -u omerpr -h -r -o "%F %j %T %r" | grep ' domains-' | sort | uniq -c
+python3 -B - <<'PY'
+import json
+from collections import Counter
+from pathlib import Path
+
+for receipt in sorted([*Path('.').glob('*.job'), *Path('stp').glob('*.job')]):
+    print(receipt, receipt.read_text().strip())
+for audit in sorted(Path('.').glob('*/audit.json')):
+    print(audit.parent, json.loads(audit.read_text())['statuses'])
+for plan_file in sorted(Path('.').glob('*/tasks.json')) + [Path('stp/plan.json')]:
+    stage = plan_file.parent
+    folder = stage / 'runs'
+    if (stage / 'audit.json').exists():
+        continue
+    plan = json.loads(plan_file.read_text())
+    if stage.name == 'stp':
+        counts = Counter(json.loads(p.read_text())['status']
+                         for p in folder.glob('*/*/*/result.json'))
+        print(stage, sum(counts.values()), '/', plan['expected_searches'], counts)
+        continue
+    tasks = plan
+    planned = Counter((t.get('phase', t['heuristic']), t['budget_source']) for t in tasks)
+    counts = Counter()
+    for p in folder.glob('*/*/result.json'):
+        task = tasks[int(p.parent.parent.name)]
+        key = (task.get('phase', task['heuristic']), task['budget_source'])
+        counts[key, json.loads(p.read_text())['status']] += 1
+    for key, groups in planned.items():
+        outcomes = {s: n for (k, s), n in counts.items() if k == key}
+        print(stage, *key, sum(outcomes.values()), '/', 4 * groups, outcomes)
+for refs in sorted(Path('.').glob('pan*/references')):
+    if not (refs.parent / 'reference-audit.json').exists():
+        print(refs, Counter(json.loads(p.read_text())['status'] for p in refs.glob('*/result.json')))
+PY
+REMOTE
 ```
 
-For an active stage, count only `runs/*/*/result.json` for Pancake/Rubik or `runs/*/*/*/result.json` for STP. The nested `attempt-*` copies duplicate the canonical records. A Pancake or STP task normally runs four searches. Rubik tasks run one search each. The collectors in `slurm/unified_domains/submit.sh` submit the next stage. Keep older jobs separate from this campaign.
+The nested `attempt-*` copies duplicate the canonical records. A Pancake or STP task normally runs four searches. Rubik tasks run one search each. Report the number of searches separately from Slurm tasks. Count `path_verified` separately from `ok` because the fallback cases lack a calibrated optimal length. The collectors in `slurm/unified_domains/submit.sh` submit the next stage. If the queue is empty before the final `korf/audit.json` appears, check the last collector ID in its `.job` receipt with `sacct -X -j JOB_ID -o JobID,State,ExitCode` and read its logs under `/home/omerpr/BiHS-Bloom/logs/`.
 
-Last verified snapshot on the cluster, 26 December 2026
+Last verified snapshot on the cluster, 26 December 2026 at 18:14 UTC+2
 
-| Stage | Solved | Timed out | Budget skips |
-|---|---:|---:|---:|
-| STP | 966 | 234 | 0 |
-| Pancake-12 | 4594 | 0 | 206 |
-| Pancake-14 | 3542 | 0 | 58 |
-| Pancake-16 | 3578 | 16 | 6 |
+| Stage | Solved | Timed out | Budget skips | Planned searches |
+|---|---:|---:|---:|---:|
+| STP | 966 | 234 | 0 | 1200 |
+| Pancake-12 | 4594 | 0 | 206 | 4800 |
+| Pancake-14 | 3542 | 0 | 58 | 3600 |
+| Pancake-16 | 3578 | 16 | 6 | 3600 |
+| Pancake-20 | 1298 | 0 | 0 | 3512 |
 
-Pancake-20 array `25967529` was running, with collector `25967530` waiting. All 300 Gap-1 reference runs passed. The plan has 3,512 searches including 44 fallback searches on 11 Gap-2 instances. Next is one random Pancake-45 Gap pilot, then Rubik walks and Korf cubes. Verify current results before quoting these counts.
+Pancake-20 array `25967529` had 43 tasks running and 527 waiting on the per-user memory limit. Collector `25967530` was waiting for the array. Gap finished all 1,200 searches. Gap-2 finished 98 of 1,112, with all 44 fallback searches still outstanding. Gap-1 passed all 300 reference runs and had 1,200 searches remaining. Next is one random Pancake-45 Gap pilot, then Rubik walks (`sweep`) and Korf cubes (`korf`).
 
 ## Search and comparison rules
 
