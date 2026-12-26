@@ -1,5 +1,16 @@
 # Project Context
 
+For BiHS-Bloom research, read [HANDOFF.md](HANDOFF.md) at the start of a new session. It records the comparison settings, the active campaign, and the paper table workflow. Check live Slurm data before reporting progress. The campaign-specific exception in the handoff applies only to that existing run.
+
+## Mandatory experiment memory policy — owner instruction, 2026-10-31
+
+- Unless the owner explicitly requests an exception, all algorithm experiments must derive their algorithm memory/state budgets from a percentage of **best UM**, calibrated for the actual instance and heuristic configuration. Do not substitute a globally fixed byte size or state count, including for pilots, smoke searches, hash-policy studies, PDB sweeps, or scramble/solution-length studies.
+- **Calibration is a mandatory, independent preliminary phase**, used to determine best UM and the percentage-based algorithm budgets. It is not part of the measured BiHS-Bloom or IDTHS (+F2F/-F2F) search. **Exclude calibration runtime and calibration memory from algorithm runtime, total runtime comparisons, and algorithm memory measurements.** Keep calibration provenance and diagnostics separate. Do not add or amortize calibration costs into search results. This owner clarification supersedes the earlier mistaken instruction to charge calibration to each algorithm.
+- Use the approved percentages and the established best-UM definition. Record the instance, heuristic, calibration reference, selected percentage, derived byte budget/state capacity, and rounding. A changed heuristic/PDB requires matching calibration; an absolute budget that happens to equal a percentage for one case is not sufficient for other cases.
+- Slurm `--mem` is a separate process-RAM allocation and is never a substitute for the calibrated algorithm budget. Preserve the distinction between Bloom-array payload, exact-state storage, managed storage, and total process RAM.
+- If valid matching calibration is missing, calibrate first or record the case as unavailable. Do not fall back to a fixed allocation. General permission to run an experiment is not an explicit exception to this policy.
+- Keep historical measurements and sealed manifests intact. Label fixed-budget historical studies as outside this protocol; do not silently relabel them as calibrated experiments. Do not launch replacements or cancel jobs merely to enforce this rule without an authorized experiment request.
+
 ## Purpose and ownership
 
 This repository supports a master's thesis on bidirectional heuristic search in limited-memory environments. It is based on HOG2 (Hierarchical Open Graph 2), but the thesis contribution in this fork is **BiHS-Bloom**. Treat most of the repository as upstream HOG2 infrastructure unless a task clearly concerns the thesis implementation.
@@ -70,5 +81,6 @@ This repository runs on a Slurm cluster.
 - Use `sbatch` for long-running experiments.
 - Use the `build` partition unless another partition is explicitly requested.
 - Store job logs under `logs/`.
+- Never use Slurm's `%N` array-throttle syntax in an `--array` specification; submit unthrottled arrays and let the scheduler control placement.
 - Before submitting a job, show the exact `srun` or `sbatch` command.
 - Do not cancel existing jobs unless explicitly requested.
