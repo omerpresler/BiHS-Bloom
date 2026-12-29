@@ -84,6 +84,8 @@ Pancake-20 array `25967529` had 43 tasks running and 527 waiting on the per-user
 
 ## Paper tables
 
+For the unified Pancake-20 campaign only, count the IDTHS −F2F OOM on Gap-2 instance 70 at 50% as a 43,200-second timeout in the paper. Slurm task `25967529_498` recorded a memory kill and three successful searches with verified length 19. Preserve the original OOM record and the three measured times. The generator applies this exception after checking the raw audit. Other execution failures remain excluded.
+
 Run `python -B generate_paper_tables.py` from the checkout. It reads verified report exports and completed unified collectors under `results/unified-domains/`. Use `--unified PATH` for a local mirror. Copy each completed stage's `audit.json`, `summary.csv`, and `plan.json` (STP) or `tasks.json` (Pancake/Rubik) from the cluster without changing originals. The generator reads local files and does not fetch the cluster itself.
 
 The latest generated `tables/runtime_overall.tex` has 43 rows and four arithmetic means per row. It used the new STP, Pancake-12 and Pancake-14 collectors, earlier verified Pancake-16/20 data, and audited Rubik results. Refresh with completed collectors when requested. Preserve the coverage and paired tables and all other calculated CSV statistics. Use independent per-arm means, assign genuine search timeouts their configured deadlines, exclude budget skips, uncalibrated cases and execution failures, and retain full precision until display. Show three significant digits in ms below one second and seconds otherwise. Bold the lower unrounded mean in each F2F pair. Never round the stored runtimes.

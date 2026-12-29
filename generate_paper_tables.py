@@ -182,6 +182,24 @@ def audited_rubik(folder):
             yield Cohort(cfg, date, source, runs)
 
 
+def reviewed_pancake_oom(cfg, task, batch):
+    """Apply the owner's reporting exception to one verified Slurm OOM."""
+    if (cfg != Configuration("pancake", 20, "random", "gap-2", Decimal("0.5"))
+            or task["instance"] != 70 or batch[0]["scheduler_job"] != "25967529_498"):
+        return False
+    # The four searches shared a Slurm step. Its OOM exit also appears on
+    # the three completed searches, whose paths and traces were reviewed.
+    require(all((r["scheduler_job"], r["scheduler_state"], r["scheduler_exit"])
+                == ("25967529_498", "FAILED", "1:0") for r in batch),
+            "Unexpected scheduler records for 25967529_498")
+    outcomes = {(r["bloom_budget_percent"], r["f2f"]): (r["status"], r["exit_code"]) for r in batch}
+    require(outcomes == {("0", "0"): ("killed", "137"), ("0", "1"): ("ok", "0"),
+                         ("50", "0"): ("ok", "0"), ("50", "1"): ("ok", "0")},
+            "Unexpected search outcomes for 25967529_498")
+    print("Reporting 25967529_498 IDTHS -F2F OOM as a timeout at the configured deadline.")
+    return True
+
+
 def unified_cohorts(folder):
     """Read a completed collector export, omitting uncalibrated fallback budgets."""
     source = folder / "summary.csv"
@@ -218,6 +236,7 @@ def unified_cohorts(folder):
         require(best > 0 and bits == cal["state_bits"] > 0 and budget == task["budget_bytes"]
                 and task["optimal_length"] == cal["optimal_length"],
                 f"{source}: inconsistent calibration for task {index}")
+        reviewed_oom = reviewed_pancake_oom(cfg, task, batch)
         for row in batch:
             arm = {"0": "idths", "50": "bloom"}[row["bloom_budget_percent"]]
             flag = row["f2f"]
@@ -227,15 +246,17 @@ def unified_cohorts(folder):
                     ("instance", "percent", "budget_bytes", "optimal_length", "state_bits")),
                     f"{source}: task {index} differs from plan")
             if status in TIMEOUTS | {"ok"}:
-                require((row["scheduler_state"], row["scheduler_exit"]) == ("COMPLETED", "0:0")
+                require((reviewed_oom or (row["scheduler_state"], row["scheduler_exit"]) == ("COMPLETED", "0:0"))
                         and row["exit_code"] == ("0" if status == "ok" else "124")
                         and (not task.get("deadline_seconds") or deadline == task["deadline_seconds"]),
                         f"{source}: unverified search for task {index}")
             if status == "ok":
                 require(int(row["logical_budget_bytes"]) == budget and row["heuristic"] == cfg.heuristic,
                         f"{source}: wrong search settings for task {index}")
+            if reviewed_oom and status == "killed":
+                status = "timeout"
             insert(groups[cfg], (str(task["instance"]), arm, flag),
-                   record(status, row["time"], row["solution_length"], task["optimal_length"], budget, deadline))
+                   record(status, row.get("time"), row.get("solution_length"), task["optimal_length"], budget, deadline))
     for cfg, runs in groups.items():
         if all(r.status not in NONTERMINAL for r in runs.values()):
             yield Cohort(cfg, date, source, runs)
